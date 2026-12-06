@@ -12,13 +12,19 @@ Nhánh `feature/p5-clock` chuyển ứng dụng sang đồng hồ Việt Nam (UT
 - Hàng lịch luân phiên mỗi **6 giây**: `T6 27/11/26` và `19/10 AL` (thêm `N` nếu tháng nhuận).
 - Khi đổi lịch, dòng mới trượt lên trong **400 ms**; giờ luôn đứng yên. Có thể chỉnh trong `main/config/app_config.h`.
 - Âm lịch tính tại máy theo UTC+7, có tháng nhuận; không phụ thuộc API lịch.
-- Sau đồng bộ NTP thành công, tắt Wi-Fi hoàn toàn 24 giờ. Tác vụ chờ giữa các lần cập nhật; DMA tiếp tục quét LED. Độ sáng mặc định 48/255.
+- Khi tắt lời chúc MQTT: sau đồng bộ NTP thành công, tắt Wi-Fi hoàn toàn 24 giờ. Khi bật MQTT: giữ Wi-Fi để nhận lời chúc, vẫn đồng bộ giờ mỗi ngày. Tác vụ chờ giữa các lần cập nhật; DMA tiếp tục quét LED. Độ sáng mặc định 48/255.
+
+## Lời chúc từ xa
+
+Web điện thoại: **https://led.zanis.id.vn**. Chọn ngày dương lịch theo giờ Việt Nam, thêm lời chúc rồi lưu. Trong đúng ngày đó, mỗi phút đồng hồ hiện một lời chúc toàn màn hình; nhiều lời chúc được luân phiên. Mặc định 10 giây/lần, có thể chọn 5–30 giây. Chữ tiếng Việt dài sẽ chạy ngang. Hết ngày tự trở lại đồng hồ.
+
+Bật/tắt hoặc đổi MQTT bằng mục **Lời chúc từ xa** trên trang cấu hình AP. Lịch nhận được lưu trên ESP để tiếp tục hiển thị khi mất mạng; sau mất nguồn hoàn toàn vẫn cần Internet để lấy lại giờ. Hướng dẫn server, sao lưu và Cloudflare: [server/README.md](server/README.md).
 
 ## Cấu hình Wi-Fi
 
 1. Lần đầu, kết nối mạng **P5-CLOCK-xxxx** (không mật khẩu).
 2. Mở **http://192.168.4.1**: trang tự quét Wi-Fi **2.4 GHz**, chọn mạng rồi nhập mật khẩu. Có nút **Quét lại Wi-Fi**, mức sóng và ô nhập thủ công cho mạng ẩn.
-3. Mạch thử kết nối và lấy giờ trong 60 giây. Chỉ lưu Wi-Fi vào NVS sau khi lấy giờ thành công; sau đó AP và Wi-Fi tắt.
+3. Mạch thử kết nối và lấy giờ trong 60 giây. Chỉ lưu Wi-Fi vào NVS sau khi lấy giờ thành công; sau đó AP tắt; Wi-Fi tiếp tục chạy nếu đã bật MQTT.
 4. Sai mật khẩu / mất Internet: AP vẫn mở để nhập lại. Cấu hình đã lưu trước đó được giữ nguyên.
 5. Giữ **BOOT (GPIO0) 2 giây** để mở lại AP. Nếu đồng hồ đã có giờ và Wi-Fi đã lưu, AP tự đóng sau 5 phút không thử kết nối.
 

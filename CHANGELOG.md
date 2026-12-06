@@ -1,3 +1,11 @@
+# 3.0.0 — Lời chúc từ xa qua MQTT
+
+- Web điện thoại chọn ngày và tối đa 4 lời chúc/ngày; mỗi phút luân phiên một lời chúc toàn màn hình, mặc định 10 giây.
+- MQTT qua WSS/TLS, tự kết nối lại; lịch lưu NVS, hết ngày UTC+7 tự ngừng hiển thị.
+- Broker Mosquitto và web Flask triển khai Docker trên Debian, dùng Cloudflare Tunnel có sẵn.
+- Cấu hình MQTT trong trang AP; bật tính năng này sẽ giữ Wi-Fi để nhận cập nhật. Tắt MQTT trở lại chế độ Wi-Fi chỉ đồng bộ giờ mỗi ngày.
+- Giữ nguyên kiểu số, lịch và chuyển động thanh giây hiện tại.
+
 # 2.7.0 — Font theo mẫu pixel và thanh giây hai chiều
 
 - Lấy đúng nét số 8 từ ảnh người dùng để sinh bộ số 12×21.

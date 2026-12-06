@@ -1,5 +1,8 @@
 #include "app/clock.h"
 #include "app/lunar.h"
+#include "app/greetings.h"
+#include "net/remote.h"
+#include "net/remote_api.h"
 #include "app/clock_palette.h"
 #include "hal/panel.h"
 #include "hal/button.h"
@@ -199,7 +202,7 @@ static void display(void *) {
         last_second=now;last_setup=setup;last_connecting=connecting;last_ready=ready;last_animation=animation;
         tm t={};localtime_r(&now,&t);
         panel_clear();
-        if(t.tm_year>=124&&ready) {
+        if(t.tm_year>=124&&ready&&!greetings_render(t,uptime)) {
             // Mỗi giờ có một sắc màu riêng; dấu hai chấm đổi trạng thái mỗi giây.
             ClockPalette palette;clock_palette_get(&palette);
             const Rgb time_color=clock_palette_mix(palette.time,t.tm_hour,24);
@@ -219,7 +222,7 @@ static void display(void *) {
             const int offset=(10*remaining*remaining)/(CLOCK_CALENDAR_TRANSITION_MS*CLOCK_CALENDAR_TRANSITION_MS);
             clock_face_date(line,offset,date_color);
             clock_face_seconds(t.tm_sec*1000+wall.tv_usec/1000);
-        } else {
+        } else if(t.tm_year<124||!ready) {
             clock_face_status(connecting);
         }
         panel_present();
@@ -237,9 +240,10 @@ static void network(void *) {
     ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT,ESP_EVENT_ANY_ID,event,nullptr));
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT,IP_EVENT_STA_GOT_IP,event,nullptr));
     uint8_t mac[6]; esp_read_mac(mac,ESP_MAC_WIFI_STA); snprintf(s_ap,sizeof(s_ap),"P5-CLOCK-%02X%02X",mac[4],mac[5]);
-    httpd_handle_t server=nullptr; bool radio=false, trying=false, pending=false, sntp=false;
-    int64_t deadline=0, next_sync=0, setup_until=0, reconnect=0;
+    httpd_handle_t server=nullptr; bool radio=false, trying=false, pending=false, sntp=false,manual_setup=false;
+    int64_t deadline=0, next_sync=0, setup_until=0, reconnect=0,wifi_retry_due=0;
     auto setup=[&]() {
+        remote_tick(false);
         if(radio) { if(sntp){esp_netif_sntp_deinit();sntp=false;} esp_wifi_stop(); }
         s_connected=false; trying=false;s_connecting=false;
         ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));
@@ -252,6 +256,8 @@ static void network(void *) {
             httpd_uri_t scan={};scan.uri="/scan";scan.method=HTTP_GET;scan.handler=scan_request;ESP_ERROR_CHECK(httpd_register_uri_handler(server,&scan));
             httpd_uri_t colors={};colors.uri="/palette";colors.method=HTTP_GET;colors.handler=get_palette;ESP_ERROR_CHECK(httpd_register_uri_handler(server,&colors));
             colors.method=HTTP_POST;colors.handler=save_palette;ESP_ERROR_CHECK(httpd_register_uri_handler(server,&colors));
+            httpd_uri_t remote={};remote.uri="/remote";remote.method=HTTP_GET;remote.handler=remote_api_get;ESP_ERROR_CHECK(httpd_register_uri_handler(server,&remote));
+            remote.method=HTTP_POST;remote.handler=remote_api_save;ESP_ERROR_CHECK(httpd_register_uri_handler(server,&remote));
             httpd_uri_t post={};post.uri="/wifi";post.method=HTTP_POST;post.handler=save;ESP_ERROR_CHECK(httpd_register_uri_handler(server,&post));
         }
         s_scan_busy=true;s_scan_requested=true;
@@ -260,18 +266,24 @@ static void network(void *) {
     if(!has_saved) setup();
     for(;;) {
         int64_t now=esp_timer_get_time();
-        if(s_open_setup.exchange(false)) setup();
+        if(s_open_setup.exchange(false)){manual_setup=true;setup();}
         bool received=xQueueReceive(s_credentials,&candidate,0)==pdTRUE;
-        if(received || (!trying&&now>=next_sync&&has_saved)) {
+        const bool mqtt_mode=remote_enabled();
+        const bool sync_due=now>=next_sync&&(!mqtt_mode||s_connected);
+        const bool wifi_due=mqtt_mode&&!s_connected&&now>=wifi_retry_due;
+        if(received || (!trying&&has_saved&&(sync_due||wifi_due))) {
             if(sntp){esp_netif_sntp_deinit();sntp=false;}
             if(!received) candidate=saved;
             pending=received;s_connecting=true;
-            if(radio) esp_wifi_disconnect(); else {ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));}
-            wifi_config_t sta={}; memcpy(sta.sta.ssid,candidate.ssid,strlen(candidate.ssid));memcpy(sta.sta.password,candidate.password,strlen(candidate.password));
-            ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA,&sta));
-            s_connected=false;
-            if(!radio){ESP_ERROR_CHECK(esp_wifi_start());radio=true;}
-            esp_wifi_connect(); trying=true;deadline=now+60*SECOND;reconnect=now+10*SECOND;
+            if(received||!s_connected) {
+                remote_tick(false);
+                if(radio) esp_wifi_disconnect(); else ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+                wifi_config_t sta={};memcpy(sta.sta.ssid,candidate.ssid,strlen(candidate.ssid));memcpy(sta.sta.password,candidate.password,strlen(candidate.password));
+                ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA,&sta));s_connected=false;
+                if(!radio){ESP_ERROR_CHECK(esp_wifi_start());radio=true;}
+                esp_wifi_connect();
+            }
+            trying=true;deadline=now+60*SECOND;reconnect=now+10*SECOND;
         }
         if(trying&&s_connected&&!sntp) {
             esp_sntp_config_t ntp=ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
@@ -289,31 +301,40 @@ static void network(void *) {
                     saved=candidate;has_saved=true;s_has_credentials=true;
                 }
                 next_sync=now+86400*SECOND;s_time_ready=true;
-                if(server){httpd_stop(server);server=nullptr;}
-                s_setup=false;esp_wifi_stop();radio=false;s_connected=false;
-                ESP_LOGI("clock","Da dong bo; tat WiFi 24 gio");
+                if(!manual_setup||pending){
+                    if(server){httpd_stop(server);server=nullptr;}
+                    s_setup=false;manual_setup=false;
+                    if(mqtt_mode){esp_wifi_set_mode(WIFI_MODE_STA);esp_wifi_set_ps(WIFI_PS_MIN_MODEM);ESP_LOGI("clock","Da dong bo; giu WiFi cho MQTT");}
+                    else {remote_tick(false);esp_wifi_stop();radio=false;s_connected=false;ESP_LOGI("clock","Da dong bo; tat WiFi 24 gio");}
+                }
             } else {
                 ESP_LOGW("clock","Dong bo that bai; thu lai sau 1 gio");
-                next_sync=now+3600*SECOND;
+                next_sync=now+3600*SECOND;wifi_retry_due=now+60*SECOND;
                 if(has_saved&&time(nullptr)>=1704067200) s_time_ready=true;
                 if(time(nullptr)<1704067200 || pending) setup();
-                else if(!s_setup){esp_wifi_stop();radio=false;}
+                else if(!s_setup&&!mqtt_mode){esp_wifi_stop();radio=false;}
             }
         }
         if(trying&&!s_connected&&now>=reconnect) {esp_wifi_connect();reconnect=now+10*SECOND;}
         if(s_setup&&!trying&&has_saved&&time(nullptr)>=1704067200&&now>=setup_until) {
-            if(server){httpd_stop(server);server=nullptr;}esp_wifi_stop();radio=false;s_setup=false;
+            if(server){httpd_stop(server);server=nullptr;}
+            s_setup=false;manual_setup=false;
+            if(mqtt_mode&&s_connected)esp_wifi_set_mode(WIFI_MODE_STA);
+            else {remote_tick(false);esp_wifi_stop();radio=false;s_connected=false;}
         }
         if(s_scan_requested.exchange(false)) {
             if(s_setup&&!trying) scan_wifi();
             else s_scan_busy=false;
         }
+        remote_tick(mqtt_mode&&s_connected&&s_time_ready);
+        if(!mqtt_mode&&radio&&!s_setup&&!trying&&s_time_ready&&now<next_sync){esp_wifi_stop();radio=false;s_connected=false;}
         vTaskDelay(pdMS_TO_TICKS(200));
     }
 }
 void clock_start() {
     setenv("TZ","ICT-7",1);tzset();
     clock_palette_init();
+    greetings_init();remote_init();
     s_scan_mutex=xSemaphoreCreateMutex();configASSERT(s_scan_mutex);
     s_credentials=xQueueCreate(1,sizeof(Credentials));configASSERT(s_credentials);
     panel_set_brightness(48);

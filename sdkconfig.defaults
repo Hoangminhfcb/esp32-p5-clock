@@ -14,3 +14,7 @@ CONFIG_ESP32_HUB75_USE_GFX=n
 
 # Web server mở tới 10 kết nối + DNS captive portal -> cần thêm socket (mặc định 10)
 CONFIG_LWIP_MAX_SOCKETS=16
+
+# MQTT qua Cloudflare Tunnel dùng WebSocket TLS và CA công khai.
+CONFIG_MQTT_TRANSPORT_WEBSOCKET_SECURE=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y

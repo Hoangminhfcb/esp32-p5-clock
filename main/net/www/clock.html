@@ -28,6 +28,16 @@
 <input id="d0" type="color" value="#ff9d52" aria-label="Màu lịch 1"><input id="d1" type="color" value="#e875dd" aria-label="Màu lịch 2"><input id="d2" type="color" value="#64d4ff" aria-label="Màu lịch 3"><input id="d3" type="color" value="#ade566" aria-label="Màu lịch 4">
 </div><button id="save-palette" type="submit">Lưu bảng màu</button>
 </form><p id="palette-status" role="status" aria-live="polite"></p></details>
+<details><summary>Lời chúc từ xa qua MQTT</summary>
+<p>Bật tính năng này sẽ giữ Wi-Fi để nhận lịch. Lịch đã nhận vẫn chạy khi mất mạng. Mỗi phút hiện một lời chúc rồi trở về đồng hồ.</p>
+<form id="remote-form">
+<label><input id="remote-enabled" type="checkbox" style="width:auto"> Bật MQTT</label>
+<label>Địa chỉ broker<input id="remote-uri" type="url" placeholder="wss://mqtt.tenmien.vn/mqtt" maxlength="191"></label>
+<label>Device ID<input id="remote-device" placeholder="clock-c878" maxlength="32"></label>
+<label>Tài khoản MQTT<input id="remote-user" autocomplete="off" maxlength="63"></label>
+<label>Mật khẩu MQTT<input id="remote-password" type="password" autocomplete="new-password" maxlength="127" placeholder="Để trống để giữ mật khẩu đã lưu"></label>
+<button id="save-remote">Lưu MQTT</button>
+</form><p id="remote-status" role="status" aria-live="polite"></p></details>
 <p id="status" role="status" aria-live="polite"></p>
 <small>Chỉ lưu sau khi lấy giờ thành công. Wi-Fi trên đồng hồ sẽ tắt sau khi đồng bộ. Giữ BOOT 2 giây để mở lại cấu hình.</small>
 <script>
@@ -93,7 +103,20 @@ $('palette-form').addEventListener('submit',async event=>{
  }catch(error){$('palette-status').textContent='Chưa lưu được màu. Hãy kết nối lại Wi-Fi cấu hình và thử lại.'}
  finally{$('save-palette').disabled=false}
 });
+async function loadRemote(){
+ try{const r=await fetch('/remote',{cache:'no-store'});if(!r.ok)throw new Error('Không tải được cấu hình MQTT.');const c=await r.json();
+ $('remote-enabled').checked=c.enabled;$('remote-uri').value=c.uri;$('remote-user').value=c.username;$('remote-device').value=c.device||'clock-c878';
+ }catch(e){$('remote-status').textContent=e.message}
+}
+$('remote-form').addEventListener('submit',async event=>{
+ event.preventDefault();$('save-remote').disabled=true;
+ try{const r=await fetch('/remote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:$('remote-enabled').checked,uri:$('remote-uri').value.trim(),device:$('remote-device').value.trim(),username:$('remote-user').value,password:$('remote-password').value})});
+ $('remote-status').textContent=await r.text();if(r.ok)$('remote-password').value='';
+ }catch(e){$('remote-status').textContent='Chưa lưu được. Kết nối lại Wi-Fi cấu hình rồi thử lại.'}
+ finally{$('save-remote').disabled=false}
+});
 scanWifi();
 loadPalette();
+loadRemote();
 </script>
 </html>

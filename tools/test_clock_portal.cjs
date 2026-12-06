@@ -26,7 +26,7 @@ const context=vm.createContext({
   calls.push({url,options});
   const body=url==='/palette'&&options?.method!=='POST'
    ?{time:['#112233','#445566','#778899','#aabbcc'],date:['#f01122','#f03344','#f05566','#f07788']}
-   :responses.shift();assert.ok(body,'Unexpected fetch');
+   :url==='/remote'&&options?.method!=='POST'?{enabled:false,uri:'',username:'',device:'clock-c878',password_set:false}:responses.shift();assert.ok(body,'Unexpected fetch');
   return {ok:!body.error,json:async()=>body,text:async()=>body.message||body.error};
  }
 });

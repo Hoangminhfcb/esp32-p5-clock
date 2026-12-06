@@ -41,3 +41,12 @@ Desktop.ini
 *.tmp
 *.log
 Claude outputs/
+
+# Cấu hình triển khai và dữ liệu máy chủ
+server/.env
+server/secrets/
+server/data/
+server/.venv/
+server/mosquitto/passwords
+server/broker-auth/
+main/config/remote_seed.h
