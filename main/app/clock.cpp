@@ -194,9 +194,9 @@ static void display(void *) {
         const int64_t phase=uptime/CLOCK_CALENDAR_MS;
         const int elapsed=uptime%CLOCK_CALENDAR_MS;
         const bool entering=elapsed<CLOCK_CALENDAR_TRANSITION_MS;
-        const int64_t animation=(ready||entering)?uptime/40:-1;
+        const int64_t animation=(ready||entering)?uptime/20:-1;
         if(now==last_second&&setup==last_setup&&connecting==last_connecting&&ready==last_ready&&animation==last_animation) {
-            vTaskDelay(pdMS_TO_TICKS(40));
+            vTaskDelay(pdMS_TO_TICKS(20));
             continue;
         }
         last_second=now;last_setup=setup;last_connecting=connecting;last_ready=ready;last_animation=animation;
@@ -226,7 +226,7 @@ static void display(void *) {
             clock_face_status(connecting);
         }
         panel_present();
-        vTaskDelay(pdMS_TO_TICKS(40));
+        vTaskDelay(pdMS_TO_TICKS(20));
     }
 }
 static void network(void *) {

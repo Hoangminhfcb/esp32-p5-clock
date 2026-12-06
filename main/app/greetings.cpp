@@ -57,11 +57,11 @@ bool greetings_render(const tm &local,uint64_t uptime_ms) {
     } else s_sequence.reset();
     xSemaphoreGive(s_mutex);
     if(!message[0])return false;
-    const Font *font=font_get(0,14);auto metrics=text_measure(font,message);
+    const Font *font=font_get(0,16);auto metrics=text_measure(font,message);
     if(metrics.height>PANEL_H){font=font_get(0,12);metrics=text_measure(font,message);}
-    int x=(PANEL_W-metrics.width)/2;
-    if(metrics.width>PANEL_W)x=PANEL_W-static_cast<int>(elapsed*(metrics.width+PANEL_W)/(duration*1000));
-    const Paint paint={FX_RAINBOW,{255,180,80},static_cast<uint8_t>(uptime_ms/80)};
-    text_draw(x,(PANEL_H-metrics.height)/2,font,message,paint,metrics.top);
+    int x_q8=(PANEL_W-metrics.width)*128;
+    if(metrics.width>PANEL_W)x_q8=PANEL_W*256-static_cast<int>(elapsed*(metrics.width+PANEL_W)*256/(duration*1000));
+    const Paint paint={FX_SOLID,hue_to_rgb(static_cast<uint8_t>(uptime_ms/250)),0};
+    text_draw_smooth(x_q8,(PANEL_H-metrics.height)/2,font,message,paint,metrics.top);
     return true;
 }

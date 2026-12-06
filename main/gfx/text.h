@@ -24,3 +24,6 @@ void text_draw(int x, int y, const Font *f, const char *s, const Paint &paint, i
 
 // Tiện lợi: vẽ một màu, (x, y) = góc trên-trái ô chữ
 void text_draw_color(int x, int y, const Font *f, const char *s, Rgb color);
+
+// Tọa độ ngang Q8 (256 = 1 pixel); pha sáng hai cột để cuộn không giật bước.
+void text_draw_smooth(int x_q8, int y, const Font *f, const char *s, const Paint &paint, int top_row);

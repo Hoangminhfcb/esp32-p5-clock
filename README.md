@@ -7,7 +7,7 @@ Nhánh `feature/p5-clock` chuyển ứng dụng sang đồng hồ Việt Nam (UT
 [Chuyển động hai chấm theo giây](docs/clock-colon-bounce.gif)
 
 - Chỉ hai hàng: giờ/phút 24 giờ kiểu **LED 7 đoạn**, cao **21 px**, lịch bitmap cao **8 px** (nét gốc, không kéo giãn).
-- Thanh giây rainbow chỉ cao 1 pixel ở hàng 22 giữa giờ và lịch: 30 giây đi trái → phải, 30 giây quay phải → trái, đủ một phút. Chuyển động mượt ở 25 fps, không có viền quanh màn hình.
+- Thanh giây rainbow chỉ cao 1 pixel ở hàng 22 giữa giờ và lịch: 30 giây đi trái → phải, 30 giây quay phải → trái, đủ một phút. Chuyển động cập nhật mỗi 20 ms, không có viền quanh màn hình.
 - Hai chấm của dấu `:` chuyển động vào nhau rồi nảy ra mỗi giây; màu giờ thay đổi mỗi giờ, màu lịch thay đổi mỗi ngày tại UTC+7. Dấu `/` luôn màu trắng để dễ phân biệt với chữ lịch.
 - Hàng lịch luân phiên mỗi **6 giây**: `T6 27/11/26` và `19/10 AL` (thêm `N` nếu tháng nhuận).
 - Khi đổi lịch, dòng mới trượt lên trong **400 ms**; giờ luôn đứng yên. Có thể chỉnh trong `main/config/app_config.h`.
@@ -16,7 +16,7 @@ Nhánh `feature/p5-clock` chuyển ứng dụng sang đồng hồ Việt Nam (UT
 
 ## Lời chúc từ xa
 
-Web điện thoại: **https://led.zanis.id.vn**. Chọn ngày dương lịch theo giờ Việt Nam, thêm lời chúc rồi lưu. Trong đúng ngày đó, mỗi phút đồng hồ hiện một lời chúc toàn màn hình; nhiều lời chúc được luân phiên. Mặc định 10 giây/lần, có thể chọn 5–30 giây. Chữ tiếng Việt dài sẽ chạy ngang. Hết ngày tự trở lại đồng hồ.
+Web điện thoại: **https://led.zanis.id.vn**. Chọn ngày dương lịch theo giờ Việt Nam, thêm lời chúc rồi lưu. Trong đúng ngày đó, mỗi phút đồng hồ hiện một lời chúc toàn màn hình; nhiều lời chúc được luân phiên. Mặc định 10 giây/lần, có thể chọn 5–30 giây. Chữ tiếng Việt dùng DejaVu Sans Bold cỡ 16; dòng dài chạy ngang với nội suy độ sáng giữa hai cột LED. Hết ngày tự trở lại đồng hồ.
 
 Bật/tắt hoặc đổi MQTT bằng mục **Lời chúc từ xa** trên trang cấu hình AP. Lịch nhận được lưu trên ESP để tiếp tục hiển thị khi mất mạng; sau mất nguồn hoàn toàn vẫn cần Internet để lấy lại giờ. Hướng dẫn server, sao lưu và Cloudflare: [server/README.md](server/README.md).
 

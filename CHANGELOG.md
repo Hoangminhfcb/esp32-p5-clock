@@ -1,3 +1,9 @@
+# 3.0.1 — Lời chúc cuộn mượt và rõ hơn
+
+- Nội suy chuyển động ngang tới 1/256 pixel, pha độ sáng hai cột LED thay vì nhảy từng pixel.
+- Cập nhật màn hình mỗi 20 ms; lời chúc dùng DejaVu Sans Bold cỡ 16 thay cỡ 14.
+- Lời chúc dùng một màu đổi chậm để nét chữ rõ hơn; giữ bảng màu giờ và ngày.
+
 # 3.0.0 — Lời chúc từ xa qua MQTT
 
 - Web điện thoại chọn ngày và tối đa 4 lời chúc/ngày; mỗi phút luân phiên một lời chúc toàn màn hình, mặc định 10 giây.
