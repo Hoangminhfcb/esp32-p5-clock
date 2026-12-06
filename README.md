@@ -7,7 +7,7 @@ Nhánh `feature/p5-clock` chuyển ứng dụng sang đồng hồ Việt Nam (UT
 [Chuyển động hai chấm theo giây](docs/clock-colon-bounce.gif)
 
 - Chỉ hai hàng: giờ/phút 24 giờ kiểu **LED 7 đoạn**, cao **21 px**, lịch bitmap cao **8 px** (nét gốc, không kéo giãn).
-- Thanh giây rainbow chỉ cao 1 pixel ở hàng 22 giữa giờ và lịch: 30 giây đi trái → phải, 30 giây quay phải → trái, đủ một phút. Chuyển động cập nhật mỗi 20 ms, không có viền quanh màn hình.
+- Thanh giây rainbow chỉ cao 1 pixel ở hàng 22 giữa giờ và lịch: 30 giây đi trái → phải, 30 giây quay phải → trái, đủ một phút. Chuyển động cập nhật theo deadline mỗi 10 ms, không có viền quanh màn hình.
 - Hai chấm của dấu `:` chuyển động vào nhau rồi nảy ra mỗi giây; màu giờ thay đổi mỗi giờ, màu lịch thay đổi mỗi ngày tại UTC+7. Dấu `/` luôn màu trắng để dễ phân biệt với chữ lịch.
 - Hàng lịch luân phiên mỗi **6 giây**: `T6 27/11/26` và `19/10 AL` (thêm `N` nếu tháng nhuận).
 - Khi đổi lịch, dòng mới trượt lên trong **400 ms**; giờ luôn đứng yên. Có thể chỉnh trong `main/config/app_config.h`.

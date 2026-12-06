@@ -1,3 +1,10 @@
+# 3.0.2 — Ổn định nhịp khung hình LED
+
+- Vẽ theo deadline cố định 10 ms thay vì chờ 20 ms sau mỗi lần vẽ.
+- Tác vụ hiển thị ghim lõi 1, tách khỏi tác vụ Wi-Fi và tăng ưu tiên.
+- Yêu cầu DMA quét tối thiểu 200 Hz để chuyển bộ đệm kịp nhịp vẽ.
+- Log FPS và khoảng cách khung hình lớn nhất mỗi 5 giây để đo trên mạch.
+
 # 3.0.1 — Lời chúc cuộn mượt và rõ hơn
 
 - Nội suy chuyển động ngang tới 1/256 pixel, pha độ sáng hai cột LED thay vì nhảy từng pixel.

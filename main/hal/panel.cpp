@@ -9,6 +9,7 @@ void panel_init(void)
     HUB75_I2S_CFG::i2s_pins pins = PANEL_PINS;
     HUB75_I2S_CFG cfg(PANEL_W, PANEL_H, PANEL_CHAIN, pins);
 
+    cfg.min_refresh_rate = 200;                // DMA đổi buffer trong <5 ms, kịp khung vẽ 10 ms
     cfg.double_buff = true;                     // vẽ vào buffer phụ, xong mới flip -> hết chớp
     cfg.i2sspeed    = HUB75_I2S_CFG::HZ_10M;    // hạ clock cho tín hiệu sạch
     cfg.clkphase    = false;                    // đổi cạnh clock

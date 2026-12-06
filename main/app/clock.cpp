@@ -179,6 +179,9 @@ static void event(void *,esp_event_base_t base,int32_t id,void *) {
 static void display(void *) {
     button_init();
     bool latched=false, last_setup=false, last_connecting=false, last_ready=false;
+    TickType_t frame_tick=xTaskGetTickCount();
+    int64_t stats_start=esp_timer_get_time(),previous_frame=0,max_gap=0;
+    unsigned frames=0;
     time_t last_second=-1;
     int64_t last_animation=-1;
     for(;;) {
@@ -194,15 +197,16 @@ static void display(void *) {
         const int64_t phase=uptime/CLOCK_CALENDAR_MS;
         const int elapsed=uptime%CLOCK_CALENDAR_MS;
         const bool entering=elapsed<CLOCK_CALENDAR_TRANSITION_MS;
-        const int64_t animation=(ready||entering)?uptime/20:-1;
+        const int64_t animation=(ready||entering)?uptime/10:-1;
         if(now==last_second&&setup==last_setup&&connecting==last_connecting&&ready==last_ready&&animation==last_animation) {
-            vTaskDelay(pdMS_TO_TICKS(20));
+            xTaskDelayUntil(&frame_tick,pdMS_TO_TICKS(10));
             continue;
         }
         last_second=now;last_setup=setup;last_connecting=connecting;last_ready=ready;last_animation=animation;
         tm t={};localtime_r(&now,&t);
         panel_clear();
-        if(t.tm_year>=124&&ready&&!greetings_render(t,uptime)) {
+        const bool greeting=t.tm_year>=124&&ready&&greetings_render(t,uptime);
+        if(t.tm_year>=124&&ready&&!greeting) {
             // Mỗi giờ có một sắc màu riêng; dấu hai chấm đổi trạng thái mỗi giây.
             ClockPalette palette;clock_palette_get(&palette);
             const Rgb time_color=clock_palette_mix(palette.time,t.tm_hour,24);
@@ -226,7 +230,17 @@ static void display(void *) {
             clock_face_status(connecting);
         }
         panel_present();
-        vTaskDelay(pdMS_TO_TICKS(20));
+        const int64_t stamp=esp_timer_get_time();
+        if(previous_frame&&stamp-previous_frame>max_gap)max_gap=stamp-previous_frame;
+        previous_frame=stamp;++frames;
+        if(stamp-stats_start>=5000000){
+            ESP_LOGI("display","%s: %.1f fps; max frame gap %.1f ms",greeting?"greeting":"clock",frames*1000000.0/(stamp-stats_start),max_gap/1000.0);
+            stats_start=stamp;frames=0;max_gap=0;
+        }
+        // Chờ tới deadline kế tiếp, không cộng thời gian vẽ vào mỗi chu kỳ.
+        // Nếu quá hạn, bỏ deadline cũ để không vẽ dồn nhiều frame liên tiếp.
+        if(xTaskGetTickCount()-frame_tick>=pdMS_TO_TICKS(10))frame_tick=xTaskGetTickCount();
+        xTaskDelayUntil(&frame_tick,pdMS_TO_TICKS(10));
     }
 }
 static void network(void *) {
@@ -338,6 +352,6 @@ void clock_start() {
     s_scan_mutex=xSemaphoreCreateMutex();configASSERT(s_scan_mutex);
     s_credentials=xQueueCreate(1,sizeof(Credentials));configASSERT(s_credentials);
     panel_set_brightness(48);
-    configASSERT(xTaskCreate(display,"clock_display",4096,nullptr,3,nullptr)==pdPASS);
+    configASSERT(xTaskCreatePinnedToCore(display,"clock_display",4096,nullptr,5,nullptr,1)==pdPASS);
     configASSERT(xTaskCreate(network,"clock_network",8192,nullptr,4,nullptr)==pdPASS);
 }
