@@ -1,3 +1,11 @@
+# LED text — nhánh khôi phục
+
+Nhánh `codex/restore-led-text` khởi động ứng dụng chạy chữ và web điều khiển cũ; không khởi động đồng hồ hay MQTT lịch lời chúc. Giữ nguyên chân HUB75 của ESP32-S3. Bản đồng hồ vẫn ở `feature/p5-clock`.
+
+Kết nối AP `HUB75-LED-xxxx` rồi mở `http://192.168.4.1` để chỉnh chữ, font, màu và tốc độ. Tên AP thực tế tùy cấu hình riêng của mạch và được ghi trong log khởi động.
+
+---
+
 # Đồng hồ P5 — ESP32-S3, panel HUB75 64×32
 
 Nhánh `feature/p5-clock` chuyển ứng dụng sang đồng hồ Việt Nam (UTC+7).
